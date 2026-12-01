@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>S.P. Honda — Attendance</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="S.P. Attendance">
+<link rel="apple-touch-icon" href="app-icon.png">
+<link rel="icon" href="app-icon.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+</script>
 <style>
   :root{
     --bg:#EEF1F5; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B;
@@ -205,8 +218,8 @@
     return new Promise(function(resolve){
       if(!navigator.geolocation){ resolve({error:'no_gps'}); return; }
       var best=null, watchId=null, done=false;
-      var GOOD_M=25;      // stop early once accuracy is this good
-      var MAX_MS=8000;    // otherwise keep improving for up to 8 seconds
+      var GOOD_M=40;      // stop early once accuracy is this good
+      var MAX_MS=5000;    // otherwise keep improving for up to 5 seconds
       function finish(){
         if(done) return; done=true;
         if(watchId!=null){ try{ navigator.geolocation.clearWatch(watchId); }catch(e){} }
