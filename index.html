@@ -318,7 +318,7 @@
     try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}); }catch(e){ toast('Camera permission is required.','err'); resolve(null); return; }
     video.srcObject=stream; modal.classList.remove('hide');
     document.getElementById('camCancel').onclick=function(){cleanup();resolve(null);};
-    document.getElementById('camShot').onclick=function(){ var c=document.getElementById('camCanvas'),w=video.videoWidth,h=video.videoHeight,s=Math.min(1,640/Math.max(w||640,h||640)); c.width=Math.round((w||480)*s); c.height=Math.round((h||640)*s); c.getContext('2d').drawImage(video,0,0,c.width,c.height); var data=c.toDataURL('image/jpeg',0.55); cleanup(); resolve(data); };
+    document.getElementById('camShot').onclick=function(){ var c=document.getElementById('camCanvas'),w=video.videoWidth,h=video.videoHeight,s=Math.min(1,480/Math.max(w||480,h||480)); c.width=Math.round((w||360)*s); c.height=Math.round((h||480)*s); c.getContext('2d').drawImage(video,0,0,c.width,c.height); var data=c.toDataURL('image/jpeg',0.5); cleanup(); resolve(data); };
   }); }
   function stepState(i){ var s=session.status; if(s[STEPS[i].key])return'done'; if(i===0)return'active'; if(i===1)return s.morning?'active':'locked'; if(i===2)return s.lunchout?'active':'locked'; if(i===3)return s.morning?'active':'locked'; return'locked'; }
   function render(){
