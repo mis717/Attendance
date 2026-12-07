@@ -452,7 +452,9 @@
     tgl.addEventListener('click',async function(){ tgl.disabled=true; try{ var r=await api({action:'adminActive',mobile:session.mobile,pin:session.pin,target:e.mobile,active:!e.active}); if(r.ok){e.active=!e.active;pill.className='pill '+(e.active?'on':'off');pill.textContent=e.active?'Active':'Inactive';tgl.textContent=e.active?'Set Inactive':'Set Active';toast('Updated','ok');}else toast(r.msg||'Error','err'); }catch(x){toast('Network error','err');} tgl.disabled=false; });
     var rst=document.createElement('button'); rst.className='mini'; rst.textContent='Reset PIN';
     rst.addEventListener('click',async function(){ var np=prompt('New 4-digit PIN for '+e.name+':'); if(np==null)return; np=String(np).trim(); if(!/^\d{4}$/.test(np)){toast('PIN must be 4 digits.','err');return;} try{ var r=await api({action:'adminResetPin',mobile:session.mobile,pin:session.pin,target:e.mobile,newPin:np}); toast(r.ok?('PIN reset to '+np):(r.msg||'Error'),r.ok?'ok':'err'); }catch(x){toast('Network error','err');} });
-    act.appendChild(pill); act.appendChild(tgl); act.appendChild(rst); d.appendChild(act); return d;
+    var dev=document.createElement('button'); dev.className='mini'; dev.textContent='Reset Device';
+    dev.addEventListener('click',async function(){ if(!confirm('Reset today’s locked phone for '+e.name+'? Their next punch will lock to whatever phone they use next.'))return; dev.disabled=true; try{ var r=await api({action:'adminResetDevice',mobile:session.mobile,pin:session.pin,target:e.mobile}); toast(r.msg||(r.ok?'Done':'Error'),r.ok?'ok':'err'); }catch(x){toast('Network error','err');} dev.disabled=false; });
+    act.appendChild(pill); act.appendChild(tgl); act.appendChild(rst); act.appendChild(dev); d.appendChild(act); return d;
   }
 
   /* ---------- AUTO-RESUME (employees only) ---------- */
