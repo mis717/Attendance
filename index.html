@@ -161,6 +161,7 @@
       <div class="tabs" style="margin-bottom:12px"><button id="mSummary" class="tab active">Summary</button><button id="mDaily" class="tab">Daily — who came when</button></div>
       <div class="frow"><div><label>From</label><input id="fFrom" type="date"></div><div><label>To</label><input id="fTo" type="date"></div></div>
       <div class="frow"><div><label>Branch</label><select id="fBranch"></select></div><div><label>Department</label><select id="fDept"></select></div></div>
+      <label id="photoOpt" class="hide" style="display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:14px;cursor:pointer"><input id="chkPhotos" type="checkbox" style="width:18px;height:18px">Include Morning In photos (uniform check)</label>
       <button id="btnView" class="btn" style="margin-bottom:10px">View Report</button>
       <button id="btnPdf" class="report-btn" style="margin-bottom:0">Download PDF</button>
       <div id="reportResult" class="results"></div>
@@ -169,6 +170,9 @@
     <div id="managePanel" class="panel hide"><div id="manageList"></div></div>
   </div>
 </div>
+
+<!-- PHOTO ENLARGE -->
+<div id="photoLb" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px" onclick="this.classList.add('hide')"><img id="photoLbImg" alt="" style="max-width:94%;max-height:94%;border-radius:8px"></div>
 
 <!-- CAMERA -->
 <div id="camModal" class="cam hide">
@@ -385,6 +389,7 @@
     document.getElementById('mSummary').classList.toggle('active',m==='summary');
     document.getElementById('mDaily').classList.toggle('active',m==='daily');
     if(m==='daily'){ var d=new Date(),y=d.getFullYear(),mm=('0'+(d.getMonth()+1)).slice(-2),dd=('0'+d.getDate()).slice(-2); document.getElementById('fFrom').value=y+'-'+mm+'-'+dd; document.getElementById('fTo').value=y+'-'+mm+'-'+dd; }
+    document.getElementById('photoOpt').classList.toggle('hide',m!=='daily');
     document.getElementById('reportResult').innerHTML='';
   }
   document.getElementById('tabReports').addEventListener('click',function(){switchTab('reports');});
@@ -418,7 +423,7 @@
   function reportParams(){
     var start=document.getElementById('fFrom').value,end=document.getElementById('fTo').value;
     if(!start||!end){toast('Please select a date range.','err');return null;}
-    return {mobile:session.mobile,pin:session.pin,start:start,end:end,branch:document.getElementById('fBranch').value||'All',dept:document.getElementById('fDept').value||'All'};
+    return {mobile:session.mobile,pin:session.pin,start:start,end:end,branch:document.getElementById('fBranch').value||'All',dept:document.getElementById('fDept').value||'All',withPhotos:(reportMode==='daily'&&document.getElementById('chkPhotos').checked)};
   }
   function renderReport(r){
     if(!r.rows.length){document.getElementById('reportResult').innerHTML='<div class="muted">No records for these filters.</div>';return;}
@@ -429,9 +434,12 @@
   }
   function renderDaily(r){
     if(!r.rows.length){document.getElementById('reportResult').innerHTML='<div class="muted">No records for these filters.</div>';return;}
-    var h='<table class="rep"><tr><th>Date</th><th class="l" style="text-align:left">Name</th><th>Branch</th><th>Dept</th><th>Morning In</th><th>Lunch Out</th><th>Lunch In</th><th>Final Out</th><th>Morning In Late</th><th>Lunch In Late</th><th>Work Hours</th></tr>';
-    r.rows.forEach(function(x){ h+='<tr><td>'+esc(x.date)+'</td><td class="l">'+esc(x.name)+'</td><td>'+esc(x.branch||'-')+'</td><td>'+esc(x.dept||'-')+'</td><td>'+esc(x.morning||'-')+'</td><td>'+esc(x.lunchout||'-')+'</td><td>'+esc(x.lunchin||'-')+'</td><td>'+esc(x.finalout||'-')+'</td><td style="color:'+(x.morningLate?'#C8102E':'inherit')+'">'+esc(x.morningLate||'-')+'</td><td style="color:'+(x.lunchLate?'#C8102E':'inherit')+'">'+esc(x.lunchLate||'-')+'</td><td>'+esc(x.hours||'-')+'</td></tr>'; });
-    h+='</table>'; document.getElementById('reportResult').innerHTML=h;
+    var showPhoto=(reportMode==='daily'&&document.getElementById('chkPhotos').checked);
+    var h='<table class="rep"><tr>'+(showPhoto?'<th>Photo</th>':'')+'<th>Date</th><th class="l" style="text-align:left">Name</th><th>Branch</th><th>Dept</th><th>Morning In</th><th>Lunch Out</th><th>Lunch In</th><th>Final Out</th><th>Morning In Late</th><th>Lunch In Late</th><th>Work Hours</th></tr>';
+    r.rows.forEach(function(x){ var pc=showPhoto?('<td>'+(x.photo?'<img src="'+x.photo+'" class="pth" style="width:44px;height:58px;object-fit:cover;border-radius:4px;cursor:pointer">':'<span class="muted">—</span>')+'</td>'):''; h+='<tr>'+pc+'<td>'+esc(x.date)+'</td><td class="l">'+esc(x.name)+'</td><td>'+esc(x.branch||'-')+'</td><td>'+esc(x.dept||'-')+'</td><td>'+esc(x.morning||'-')+'</td><td>'+esc(x.lunchout||'-')+'</td><td>'+esc(x.lunchin||'-')+'</td><td>'+esc(x.finalout||'-')+'</td><td style="color:'+(x.morningLate?'#C8102E':'inherit')+'">'+esc(x.morningLate||'-')+'</td><td style="color:'+(x.lunchLate?'#C8102E':'inherit')+'">'+esc(x.lunchLate||'-')+'</td><td>'+esc(x.hours||'-')+'</td></tr>'; });
+    h+='</table>'; if(r.photosCapped) h+='<div class="muted" style="margin-top:8px">Showing first 150 photos only. Narrow the date range or filter by branch to see the rest.</div>';
+    var box=document.getElementById('reportResult'); box.innerHTML=h;
+    box.querySelectorAll('img.pth').forEach(function(im){ im.addEventListener('click',function(){ document.getElementById('photoLbImg').src=im.src; document.getElementById('photoLb').classList.remove('hide'); }); });
   }
 
   /* manage (admin) */
